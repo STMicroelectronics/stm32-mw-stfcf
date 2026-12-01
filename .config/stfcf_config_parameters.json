@@ -2,7 +2,7 @@
   "type": "object",
   "$schema": "http://json-schema.org/draft-07/schema",
   "componentid": "Security::STM32CubeMX2 Config:STFCF",
-  "version": "1.0.0",
+  "version": "1.0.2",
   "copyright": "Copyright (c) 2026 STMicroelectronics.",
   "grammarVersion": "3.8.0",
   "functions": [
@@ -266,17 +266,32 @@
                           "condition": "$fcf_mw.helper_stfcf_cipher_cdt($core.basic, ['ctr', 'cbc', 'ecb'], []) || $core.advanced.psa_init.drbg_mode == 'drbg_ctr'"
                         },
                         {
-                          "type": "warning",
+                          "type": "error",
                           "condition": "($fcf_mw.helper_stfcf_cipher_cdt($core.basic, ['!ctr', '!chachapoly'], ['kwe']) && (!$get('peripheral.isBound', 'SAES')))",
                           "message": "Please enable the SAES peripheral to use the Key Wrap Engine. CTR mode is not supported with hardware acceleration."
                         },
                         {
-                          "type": "warning",
+                          "type": "error",
                           "condition": "$core.basic.implementations.aes_impl == 'alt_hal' && (!$get('peripheral.isBound', 'AES') && !$get('peripheral.isBound', 'SAES') && !$get('peripheral.isBound', 'CRYP'))",
                           "message": "Please enable the AES, SAES, or CRYP peripheral to use hardware acceleration for CTR, CBC, or ECB modes, or to use DRBG-CTR mode."
                         },
                         {
                           "type": "warning",
+                          "condition":"$fcf_mw.helper_stfcf_cipher_cdt($core.basic, ['cbc'], ['alt_hal']) && !$get('sw-config.list-configurations', '{ \"aes_standard\": \"aes_standard\", \"cryp_algorithm\": \"cryp_algorithm\" }').some((cfg) => ((cfg.componentId.includes('Device:STM32CubeMX2 Config:AES') || cfg.componentId.includes('Device:STM32CubeMX2 Config:SAES')) && cfg.values.aes_standard === 2) || (cfg.componentId.includes('Device:STM32CubeMX2 Config:CRYP') && cfg.values.cryp_algorithm === 2))",
+                          "message": "Please select CBC mode from the AES (SAES, CRYP) configuration panel."
+                        },
+                        {
+                          "type": "warning",
+                          "condition": "$fcf_mw.helper_stfcf_cipher_cdt($core.basic, ['ctr'], ['alt_hal']) && !$get('sw-config.list-configurations', '{ \"aes_standard\": \"aes_standard\", \"cryp_algorithm\": \"cryp_algorithm\" }').some((cfg) => ((cfg.componentId.includes('Device:STM32CubeMX2 Config:AES') || cfg.componentId.includes('Device:STM32CubeMX2 Config:SAES')) && cfg.values.aes_standard === 3) || (cfg.componentId.includes('Device:STM32CubeMX2 Config:CRYP') && cfg.values.cryp_algorithm === 3))",
+                          "message": "Please select CTR mode from the AES (SAES, CRYP) configuration panel."
+                        },
+                        {
+                          "type": "warning",
+                          "condition": "$fcf_mw.helper_stfcf_cipher_cdt($core.basic, ['ecb'], ['alt_hal']) && !$get('sw-config.list-configurations', '{ \"aes_standard\": \"aes_standard\", \"cryp_algorithm\": \"cryp_algorithm\" }').some((cfg) => ((cfg.componentId.includes('Device:STM32CubeMX2 Config:AES') || cfg.componentId.includes('Device:STM32CubeMX2 Config:SAES')) && cfg.values.aes_standard === 1) || (cfg.componentId.includes('Device:STM32CubeMX2 Config:CRYP') && cfg.values.cryp_algorithm === 1))",
+                          "message": "Please select ECB mode from the AES (SAES, CRYP) configuration panel."
+                        },
+                        {
+                          "type": "error",
                           "condition": "$core.basic.implementations.aes_impl == 'alt_stcryptolib' && (!$get('swproject.hasComponent', 'STM32CubeMX2 Config:STCryptoLib'))",
                           "message": "Please enable the STCryptoLib MW to use optimized sofware implementation."
                         }
@@ -330,17 +345,22 @@
                       "type": "string",
                       "actions": [
                         {
-                          "type": "warning",
+                          "type": "error",
                           "condition": "($fcf_mw.helper_stfcf_cipher_cdt($core.basic, ['ccm'], ['alt_hal'])) && (!$get('peripheral.isBound', 'AES') && !$get('peripheral.isBound', 'SAES') && !$get('peripheral.isBound', 'CRYP'))",
                           "message": "Please enable one of the following peripherals: AES, SAES, or CRYP."
                         },
                         {
                           "type": "warning",
+                          "condition": "($fcf_mw.helper_stfcf_cipher_cdt($core.basic, ['ccm'], ['alt_hal'])) && !$get('sw-config.list-configurations', '{ \"aes_standard\": \"aes_standard\", \"cryp_algorithm\": \"cryp_algorithm\" }').some((cfg) => ((cfg.componentId.includes('Device:STM32CubeMX2 Config:AES') || cfg.componentId.includes('Device:STM32CubeMX2 Config:SAES')) && cfg.values.aes_standard === 5) || (cfg.componentId.includes('Device:STM32CubeMX2 Config:CRYP') && cfg.values.cryp_algorithm === 5))",
+                          "message": "Please select CCM mode from the AES (SAES, CRYP) configuration panel."
+                        },
+                        {
+                          "type": "error",
                           "condition": "($fcf_mw.helper_stfcf_cipher_cdt($core.basic, ['ccm'], ['kwe'])) && (!$get('peripheral.isBound', 'SAES'))",
                           "message": "Please enable the SAES peripheral to use the Key Wrap Engine."
                         },
                         {
-                          "type": "warning",
+                          "type": "error",
                           "condition": "($fcf_mw.helper_stfcf_cipher_cdt($core.basic, ['ccm'], ['alt_stcryptolib'])) && (!$get('swproject.hasComponent', 'STM32CubeMX2 Config:STCryptoLib'))",
                           "message": "Please enable the STCryptoLib MW to use optimized sofware implementation."
                         },
@@ -394,7 +414,7 @@
                       "type": "string",
                       "actions": [
                         {
-                          "type": "warning",
+                          "type": "error",
                           "condition": "($fcf_mw.helper_stfcf_cipher_cdt($core.basic, ['chachapoly'], ['alt_stcryptolib'])) && (!$get('swproject.hasComponent', 'STM32CubeMX2 Config:STCryptoLib'))",
                           "message": "Please enable the STCryptoLib MW to use optimized sofware implementation."
                         },
@@ -424,17 +444,22 @@
                       "type": "string",
                       "actions": [
                         {
-                          "type": "warning",
+                          "type": "error",
                           "condition": "($fcf_mw.helper_stfcf_cipher_cdt($core.basic, ['gcm'], ['alt_hal'])) && (!$get('peripheral.isBound', 'AES') && !$get('peripheral.isBound', 'SAES') && !$get('peripheral.isBound', 'CRYP'))",
                           "message": "Please enable one of the following peripherals: AES, SAES, or CRYP."
                         },
                         {
                           "type": "warning",
+                          "condition": "($fcf_mw.helper_stfcf_cipher_cdt($core.basic, ['gcm'], ['alt_hal'])) && !$get('sw-config.list-configurations', '{ \"aes_standard\": \"aes_standard\", \"cryp_algorithm\": \"cryp_algorithm\" }').some((cfg) => ((cfg.componentId.includes('Device:STM32CubeMX2 Config:AES') || cfg.componentId.includes('Device:STM32CubeMX2 Config:SAES')) && cfg.values.aes_standard === 4) || (cfg.componentId.includes('Device:STM32CubeMX2 Config:CRYP') && cfg.values.cryp_algorithm === 4))",
+                          "message": "Please select GCM mode from the AES (SAES, CRYP) configuration panel."
+                        },
+                        {
+                          "type": "error",
                           "condition": "($fcf_mw.helper_stfcf_cipher_cdt($core.basic, ['gcm'], ['alt_stcryptolib'])) && (!$get('swproject.hasComponent', 'STM32CubeMX2 Config:STCryptoLib'))",
                           "message": "Please enable the STCryptoLib MW to use optimized sofware implementation."
                         },
                         {
-                          "type": "warning",
+                          "type": "error",
                           "condition": "($fcf_mw.helper_stfcf_cipher_cdt($core.basic, ['gcm'], ['kwe'])) && (!$get('peripheral.isBound', 'SAES'))",
                           "message": "Please enable the SAES peripheral to use the Key Wrap Engine."
                         },
@@ -488,17 +513,17 @@
                       "type": "string",
                       "actions": [
                         {
-                          "type": "warning",
+                          "type": "error",
                           "condition": "($fcf_mw.helper_stfcf_asym_encr_rsa_cdt($core.basic, [], ['alt_hal']) || $fcf_mw.helper_stfcf_asym_sign_cdt($core.basic, ['!ecdsa_sign_verify'], ['alt_hal'])) && (!$get('swproject.hasComponent', 'STM32CubeMX2 Config:PKA'))",
                           "message": "Please enable the PKA peripheral to use hardware acceleration."
                         },
                         {
-                          "type": "warning",
+                          "type": "error",
                           "condition": "(($fcf_mw.helper_stfcf_asym_encr_rsa_cdt($core.basic, [], ['alt_stcryptolib']) || $fcf_mw.helper_stfcf_asym_sign_cdt($core.basic, ['!ecdsa_sign_verify'], ['alt_stcryptolib'])) && (!$get('swproject.hasComponent', 'STM32CubeMX2 Config:STCryptoLib')))",
                           "message": "Please enable the STCryptoLib MW to use optimized sofware implementation."
                         },
                         {
-                          "type": "warning",
+                          "type": "error",
                           "condition": "(($fcf_mw.helper_stfcf_asym_encr_rsa_cdt($core.basic, ['no_crt'], ['kwe']) || $fcf_mw.helper_stfcf_asym_sign_cdt($core.basic, ['rsa_sign_verify_1_5.no_crt','rsa_sign_verify_2_2.no_crt','ecdsa_sign_verify'], ['kwe'])) && (!$get('swproject.hasComponent', 'STM32CubeMX2 Config:CCB')))",
                           "message": "Please enable the CCB peripheral to use hardware acceleration."
                         },
@@ -551,17 +576,17 @@
                       "type": "string",
                       "actions": [
                         {
-                          "type": "warning",
+                          "type": "error",
                           "condition": "($fcf_mw.helper_stfcf_key_agre_cdt($core.basic, [], ['alt_hal']) && (!$get('swproject.hasComponent', 'STM32CubeMX2 Config:PKA')))",
                           "message": "Please enable the PKA peripheral to use hardware acceleration."
                         },
                         {
-                          "type": "warning",
+                          "type": "error",
                           "condition": "($fcf_mw.helper_stfcf_key_agre_cdt($core.basic, [], ['alt_stcryptolib']) && (!$get('swproject.hasComponent', 'STM32CubeMX2 Config:STCryptoLib')))",
                           "message": "Please enable the STCryptoLib MW to use optimized sofware implementation."
                         },
                         {
-                          "type": "warning",
+                          "type": "error",
                           "condition": "($fcf_mw.helper_stfcf_key_agre_cdt($core.basic, ['ecdh'], ['kwe']) && (!$get('swproject.hasComponent', 'STM32CubeMX2 Config:CCB') || !$get('swproject.hasComponent', 'STM32CubeMX2 Config:PKA')))",
                           "message": "Please enable the CCB and PKA peripherals to use the Key Wrap Engine."
                         },
@@ -614,17 +639,17 @@
                       "type": "string",
                       "actions": [
                         {
-                          "type": "warning",
+                          "type": "error",
                           "condition": "($fcf_mw.helper_stfcf_asym_sign_cdt($core.basic, ['ecdsa_sign_verify'], ['alt_hal'])) && (!$get('swproject.hasComponent', 'STM32CubeMX2 Config:PKA'))",
                           "message": "Please enable the PKA peripheral to use hardware acceleration."
                         },
                         {
-                          "type": "warning",
+                          "type": "error",
                           "condition": "($fcf_mw.helper_stfcf_asym_sign_cdt($core.basic, ['ecdsa_sign_verify'], ['kwe'])) && (!$get('swproject.hasComponent', 'STM32CubeMX2 Config:CCB') || !$get('swproject.hasComponent', 'STM32CubeMX2 Config:PKA'))",
                           "message": "Please enable the CCB and PKA peripherals to use the Key Wrap Engine."
                         },
                         {
-                          "type": "warning",
+                          "type": "error",
                           "condition": "(($fcf_mw.helper_stfcf_asym_sign_cdt($core.basic, ['ecdsa_sign_verify'], ['alt_stcryptolib'])) && (!$get('swproject.hasComponent', 'STM32CubeMX2 Config:STCryptoLib')))",
                           "message": "Please enable the STCryptoLib MW to use optimized sofware implementation."
                         },
@@ -697,12 +722,12 @@
                       "type": "string",
                       "actions": [
                         {
-                          "type": "warning",
+                          "type": "error",
                           "condition": "($fcf_mw.helper_stfcf_hash_cdt($core.basic, ['sha1'], ['alt_hal']) && (!$get('swproject.hasComponent', 'STM32CubeMX2 Config:HASH')))",
                           "message": "Please enable the HASH peripheral."
                         },
                         {
-                          "type": "warning",
+                          "type": "error",
                           "condition": "($fcf_mw.helper_stfcf_hash_cdt($core.basic, ['sha1'], ['alt_stcryptolib']) && (!$get('swproject.hasComponent', 'STM32CubeMX2 Config:STCryptoLib')))",
                           "message": "Please enable the STCryptoLib MW to use optimized sofware implementation."
                         },
@@ -739,12 +764,12 @@
                       "type": "string",
                       "actions": [
                         {
-                          "type": "warning",
+                          "type": "error",
                           "condition": "($core.basic.implementations.sha256_impl == 'alt_hal' && (!$get('peripheral.isBound', 'HASH')))",
                           "message": "Please enable the HASH peripheral to use hardware acceleration."
                         },
                         {
-                          "type": "warning",
+                          "type": "error",
                           "condition": "($core.basic.implementations.sha256_impl == 'alt_stcryptolib' && (!$get('swproject.hasComponent', 'STM32CubeMX2 Config:STCryptoLib')))",
                           "message": "Please enable the STCryptoLib MW to use optimized sofware implementation."
                         },
@@ -786,12 +811,12 @@
                       "type": "string",
                       "actions": [
                         {
-                          "type": "warning",
+                          "type": "error",
                           "condition": "($fcf_mw.helper_stfcf_hash_cdt($core.basic, ['sha384', 'sha512'], ['alt_hal']) && (!$get('swproject.hasComponent', 'STM32CubeMX2 Config:HASH')))",
                           "message": "Please enable the HASH peripheral."
                         },
                         {
-                          "type": "warning",
+                          "type": "error",
                           "condition": "($fcf_mw.helper_stfcf_hash_cdt($core.basic, ['sha384', 'sha512'], ['alt_stcryptolib']) && (!$get('swproject.hasComponent', 'STM32CubeMX2 Config:STCryptoLib')))",
                           "message": "Please enable the STCryptoLib MW to use optimized sofware implementation."
                         },
@@ -833,7 +858,7 @@
                       "type": "string",
                       "actions": [
                         {
-                          "type": "warning",
+                          "type": "error",
                           "condition": "($fcf_mw.helper_stfcf_mess_auth_cdt($core.basic, ['cmac'], ['alt_stcryptolib']) && (!$get('swproject.hasComponent', 'STM32CubeMX2 Config:STCryptoLib')))",
                           "message": "Please enable the STCryptoLib MW to use optimized sofware implementation."
                         },
@@ -868,7 +893,7 @@
                           "message": "Please select one of the following implementations."
                         },
                         {
-                          "type": "warning",
+                          "type": "error",
                           "condition": "($fcf_mw.helper_stfcf_random_cdt($core.basic, ['ctr'], ['alt_stcryptolib']) && !$get('swproject.hasComponent', 'STM32CubeMX2 Config:STCryptoLib'))",
                           "message": "Please enable the STCryptoLib MW to use optimized sofware implementation."
                         },
@@ -1254,6 +1279,12 @@
             "sw_resources": {
               "title": "Software resources",
               "type": "object",
+              "actions": [
+                {
+                  "type": "include",
+                  "condition": "($get('swproject.hasComponent', 'STM32CubeMX2 Config:STCryptoLib') && ($core.basic.implementations.aes_impl == 'alt_stcryptolib' || $core.basic.implementations.gcm_impl == 'alt_stcryptolib' || $core.basic.implementations.ccm_impl == 'alt_stcryptolib' || $core.basic.implementations.chachapoly_impl == 'alt_stcryptolib' || $core.basic.implementations.sha256_impl == 'alt_stcryptolib' || $core.basic.implementations.sha512_impl == 'alt_stcryptolib' || $core.basic.implementations.cmac_impl == 'alt_stcryptolib' || $core.basic.implementations.drbg_impl == 'alt_stcryptolib' || $core.basic.implementations.ecdh_impl == 'alt_stcryptolib' || $core.basic.implementations.ecdsa_impl == 'alt_stcryptolib' || $core.basic.implementations.rsa_impl == 'alt_stcryptolib'))"
+                }
+              ],
               "properties": {
                 "sw_alloc_stcryptolib": {
                   "type": "string",
@@ -1268,10 +1299,6 @@
                     }
                   ],
                   "actions": [
-                    {
-                      "type": "include",
-                      "condition": "($get('swproject.hasComponent', 'STM32CubeMX2 Config:STCryptoLib') && ($core.basic.implementations.aes_impl == 'alt_stcryptolib' || $core.basic.implementations.gcm_impl == 'alt_stcryptolib' || $core.basic.implementations.ccm_impl == 'alt_stcryptolib' || $core.basic.implementations.chachapoly_impl == 'alt_stcryptolib' || $core.basic.implementations.sha256_impl == 'alt_stcryptolib' || $core.basic.implementations.sha512_impl == 'alt_stcryptolib' || $core.basic.implementations.cmac_impl == 'alt_stcryptolib' || $core.basic.implementations.drbg_impl == 'alt_stcryptolib' || $core.basic.implementations.ecdh_impl == 'alt_stcryptolib' || $core.basic.implementations.ecdsa_impl == 'alt_stcryptolib' || $core.basic.implementations.rsa_impl == 'alt_stcryptolib'))"
-                    },
                     {
                       "type": "error",
                       "condition": "$resourcesAllocation.sw_resources.sw_alloc_stcryptolib !='stcryptolib'",

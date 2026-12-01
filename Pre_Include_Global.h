@@ -23,17 +23,17 @@
 extern "C" {
 #endif
 
-/* origin-pack: STMicroelectronics::stfcf@3.0.0 */
+/* origin-pack: STMicroelectronics::stfcf@3.0.1 */
 /* file-format: 1.0.0 */
 
 /* Device headers and defines */
 
 
 /* RTE Content */
-#if (CMSIS_USE_Security_STFCF_PSA_API_1_0_0)
+#if (CMSIS_USE_Security_STFCF_PSA_API_1_0_1)
 /* Enabling global STFCF configuration file */
 #define MBEDTLS_CONFIG_FILE "mx_stfcf_config.h"
-#endif /* CMSIS_USE_Security_STFCF_PSA_API_1_0_0 */
+#endif /* CMSIS_USE_Security_STFCF_PSA_API_1_0_1 */
 
 #ifdef __cplusplus
 }

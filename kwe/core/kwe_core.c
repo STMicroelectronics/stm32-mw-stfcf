@@ -46,10 +46,11 @@ static hal_ccb_handle_t *pCCB = NULL;
 static hal_aes_handle_t *pSAES = NULL;
 #endif /* KWE_SYMMETRIC_KEY_WRAP_ENABLED */
 
-#if defined(USE_HAL_AES_CCM_ALGO) && (USE_HAL_AES_CCM_ALGO == 1)
+#if (defined(USE_HAL_AES_GCM_GMAC_ALGO) && (USE_HAL_AES_GCM_GMAC_ALGO == 1)) \
+    || (defined(USE_HAL_AES_CCM_ALGO) && (USE_HAL_AES_CCM_ALGO == 1))
 static hal_aes_gcm_config_t conf_gcm = {0};
 static hal_aes_ccm_config_t conf_ccm = {0};
-#endif /* USE_HAL_AES_CCM_ALGO */
+#endif /* USE_HAL_AES_GCM_GMAC_ALGO || USE_HAL_AES_CCM_ALGO */
 
 /**
   * @}
@@ -846,7 +847,8 @@ static kwe_status_t KWE_AES_UnwrapKey(
   return status;
 }
 
-#if defined(USE_HAL_AES_CCM_ALGO) && (USE_HAL_AES_CCM_ALGO == 1)
+#if (defined(USE_HAL_AES_GCM_GMAC_ALGO) && (USE_HAL_AES_GCM_GMAC_ALGO == 1)) \
+    || (defined(USE_HAL_AES_CCM_ALGO) && (USE_HAL_AES_CCM_ALGO == 1))
 /**
   * @brief  A function that performs AES authenticated encryption operation
   *         using KWE hardware accelerator.

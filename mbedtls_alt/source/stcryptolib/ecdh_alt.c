@@ -197,6 +197,7 @@ static int ecdh_compute_shared_restartable(mbedtls_ecp_group *grp,
   uint8_t *p_private_key = NULL;        /* Private key */
   uint8_t *p_public_key = NULL;         /* Public key X + Y */
   uint8_t *p_computed_secret = NULL;    /* Secret part X */
+  cmox_math_funcs_t math_funcs;
 
   /* Select curve id */
   curve_id = ecc_alt_curveId(grp->id);
@@ -211,15 +212,18 @@ static int ecdh_compute_shared_restartable(mbedtls_ecp_group *grp,
 #if defined(MBEDTLS_ECP_DP_SECP256R1_ENABLED)
     case MBEDTLS_ECP_DP_SECP256R1:
       buff_size = ST_BUFFER_SIZE_256;
+      math_funcs = CMOX_ECC256_MATH_FUNCS;
       break;
 #endif /* MBEDTLS_ECP_DP_SECP256R1_ENABLED */
 #if defined(MBEDTLS_ECP_DP_SECP384R1_ENABLED)
     case MBEDTLS_ECP_DP_SECP384R1:
       buff_size = ST_BUFFER_SIZE_384;
+      math_funcs = CMOX_ECC_MATH_FUNCS;
       break;
 #endif /* MBEDTLS_ECP_DP_SECP384R1_ENABLED */
     default :
       buff_size = ST_BUFFER_SIZE_MAX;
+      math_funcs = CMOX_ECC_MATH_FUNCS;
       break;
   }
 
@@ -229,9 +233,8 @@ static int ecdh_compute_shared_restartable(mbedtls_ecp_group *grp,
   {
     return MBEDTLS_ERR_MPI_ALLOC_FAILED;
   }
-
-  cmox_ecc_construct(&ecc_ctx, CMOX_MATH_FUNCS_FAST, p_working_buffer, buff_size);
-
+  cmox_ecc_construct(&ecc_ctx, math_funcs, p_working_buffer,
+                     buff_size);
   order_size = mbedtls_mpi_size(&grp->N);
 
   /* Use mbedtls_mpi_size for the size and not sizeof(d) for avoid zero padding in output buffer. */

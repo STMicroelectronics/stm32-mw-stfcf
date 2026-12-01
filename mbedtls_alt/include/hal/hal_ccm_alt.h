@@ -85,6 +85,7 @@ typedef struct mbedtls_ccm_context
   int mode;                   /*!< The operation to perform: #MBEDTLS_CCM_ENCRYPT or #MBEDTLS_CCM_DECRYPT or
                              #MBEDTLS_CCM_STAR_ENCRYPT or #MBEDTLS_CCM_STAR_DECRYPT. */
   unsigned int state;         /*!< Working value holding context's state. Used for chunked data input */
+  unsigned char *b1_padded_addr;            /* Formatting of B1   */
 }
 mbedtls_ccm_context;
 

@@ -120,6 +120,8 @@ void mbedtls_ccm_free(mbedtls_ccm_context *ctx)
     return;
   }
 
+  mbedtls_free(ctx->b1_padded_addr);
+
   mbedtls_platform_zeroize(ctx, sizeof(mbedtls_ccm_context));
 }
 
@@ -129,6 +131,7 @@ void mbedtls_ccm_free(mbedtls_ccm_context *ctx)
 #define CCM_STATE__AUTH_DATA_STARTED    (1U << 2)
 #define CCM_STATE__AUTH_DATA_FINISHED   (1U << 3)
 #define CCM_STATE__ERROR                (1U << 4)
+#define CCM_STATE__CONFIGURED           (1U << 5)
 /** @cond DOXYGEN_SHOULD_SKIP_THIS */
 
 static void mbedtls_ccm_clear_state(mbedtls_ccm_context *ctx)
@@ -273,7 +276,6 @@ int mbedtls_ccm_update_ad(mbedtls_ccm_context *ctx,
                           size_t add_len)
 {
   int ret = MBEDTLS_ERR_ERROR_CORRUPTION_DETECTED;
-  unsigned char *b1_padded_addr = NULL;            /* Formatting of B1   */
   size_t b1_length = 0;                            /* B1 with padding    */
   unsigned int b1_padding = 0;                          /* B1 word alignment  */
 
@@ -303,94 +305,24 @@ int mbedtls_ccm_update_ad(mbedtls_ccm_context *ctx,
       b1_padding = ((add_len + H_LENGTH) % 4U);
       b1_length = add_len + H_LENGTH + b1_padding;
 
-      b1_padded_addr = mbedtls_calloc(1, b1_length);
+      ctx->b1_padded_addr = mbedtls_calloc(1, b1_length);
 
-      if (b1_padded_addr == NULL)
+      if (ctx->b1_padded_addr == NULL)
       {
         return MBEDTLS_ERR_PLATFORM_HW_ACCEL_FAILED;
       }
 
       /* Header length */
-      b1_padded_addr[0] = (unsigned char)((add_len >> 8) & 0xFFU);
-      b1_padded_addr[1] = (unsigned char)((add_len) & 0xFFU);
+      ctx->b1_padded_addr[0] = (unsigned char)((add_len >> 8) & 0xFFU);
+      ctx->b1_padded_addr[1] = (unsigned char)((add_len) & 0xFFU);
 
       /* data concatenation */
-      (void) memcpy(b1_padded_addr + H_LENGTH, add, add_len);
+      (void) memcpy(ctx->b1_padded_addr + H_LENGTH, add, add_len);
 
       /* blocks (B) associated to the Associated Data (A) */
-      ctx->p_ccm_config.p_header = (uint32_t *)b1_padded_addr;
+      ctx->p_ccm_config.p_header = (uint32_t *)ctx->b1_padded_addr;
       ctx->p_ccm_config.header_size_byte = b1_length;
-
-      /* Configure the AES with the CCM algorithm */
-      if (HAL_AES_CCM_SetConfig(pCCM, &ctx->p_ccm_config) != HAL_OK)
-      {
-        return MBEDTLS_ERR_PLATFORM_HW_ACCEL_FAILED;
-      }
-
-      /* Configure the AES Normal key */
-      switch (ctx->Keysize)
-      {
-        case 128:
-          if (HAL_AES_SetNormalKey(pCCM, HAL_AES_KEY_SIZE_128BIT, ctx->ccm_key) != HAL_OK)
-          {
-            return MBEDTLS_ERR_PLATFORM_HW_ACCEL_FAILED;
-          }
-
-          break;
-
-        case 256:
-          if (HAL_AES_SetNormalKey(pCCM, HAL_AES_KEY_SIZE_256BIT, ctx->ccm_key) != HAL_OK)
-          {
-            return MBEDTLS_ERR_PLATFORM_HW_ACCEL_FAILED;
-          }
-          break;
-
-        default:
-          return MBEDTLS_ERR_CCM_BAD_INPUT;
-          break;
-      }
-
-      /* Configure the AES data swapping */
-      if (HAL_AES_SetDataSwapping(pCCM, HAL_AES_DATA_SWAPPING_BYTE) != HAL_OK)
-      {
-        return MBEDTLS_ERR_PLATFORM_HW_ACCEL_FAILED;
-      }
-
       ctx->state |= CCM_STATE__AUTH_DATA_STARTED;
-
-
-      if ((ctx->mode == MBEDTLS_CCM_ENCRYPT)
-          || (ctx->mode == MBEDTLS_CCM_STAR_ENCRYPT))
-      {
-        /* Encrypt user data in polling mode */
-        if (HAL_AES_Encrypt(pCCM,
-                            (uint32_t *)NULL,
-                            0,
-                            (uint32_t *)NULL,
-                            ST_CRYP_TIMEOUT) != HAL_OK)
-        {
-          ctx->state |= CCM_STATE__ERROR;
-          ret = MBEDTLS_ERR_PLATFORM_HW_ACCEL_FAILED;
-          goto exit;
-        }
-      }
-
-      if ((ctx->mode == MBEDTLS_CCM_DECRYPT)
-          || (ctx->mode == MBEDTLS_CCM_STAR_DECRYPT))
-      {
-        /* Decrypt user data in polling mode. */
-        if (HAL_AES_Decrypt(pCCM,
-                            (uint32_t *)NULL,
-                            0,
-                            (uint32_t *)NULL,
-                            ST_CRYP_TIMEOUT) != HAL_OK)
-        {
-          ctx->state |= CCM_STATE__ERROR;
-          ret = MBEDTLS_ERR_PLATFORM_HW_ACCEL_FAILED;
-          goto exit;
-        }
-      }
-
     }
   }
   else
@@ -401,12 +333,6 @@ int mbedtls_ccm_update_ad(mbedtls_ccm_context *ctx,
 
   ctx->state |= CCM_STATE__AUTH_DATA_FINISHED;
   ret = 0;
-
-exit:
-  if (add_len > 0U)
-  {
-    mbedtls_free(b1_padded_addr);
-  }
   return ret;
 }
 /**
@@ -438,7 +364,44 @@ int mbedtls_ccm_update(mbedtls_ccm_context *ctx,
 
   *output_len = input_len;
 
-  pCCM->data_size_sum_byte = 12U;
+  /* Configure the AES with the CCM algorithm once per operation. */
+  if ((ctx->state & CCM_STATE__CONFIGURED) == 0U)
+  {
+    if (HAL_AES_CCM_SetConfig(pCCM, &ctx->p_ccm_config) != HAL_OK)
+    {
+      return MBEDTLS_ERR_PLATFORM_HW_ACCEL_FAILED;
+    }
+
+    ctx->state |= CCM_STATE__CONFIGURED;
+  }
+
+  /* Configure the AES Normal key */
+  switch (ctx->Keysize)
+  {
+    case 128:
+      if (HAL_AES_SetNormalKey(pCCM, HAL_AES_KEY_SIZE_128BIT, ctx->ccm_key) != HAL_OK)
+      {
+        return MBEDTLS_ERR_PLATFORM_HW_ACCEL_FAILED;
+      }
+
+      break;
+
+    case 256:
+      if (HAL_AES_SetNormalKey(pCCM, HAL_AES_KEY_SIZE_256BIT, ctx->ccm_key) != HAL_OK)
+      {
+        return MBEDTLS_ERR_PLATFORM_HW_ACCEL_FAILED;
+      }
+      break;
+
+    default:
+      return MBEDTLS_ERR_CCM_BAD_INPUT;
+      break;
+  }
+  /* Configure the AES data swapping */
+  if (HAL_AES_SetDataSwapping(pCCM, HAL_AES_DATA_SWAPPING_BYTE) != HAL_OK)
+  {
+    return MBEDTLS_ERR_PLATFORM_HW_ACCEL_FAILED;
+  }
 
   /* blocks (B) associated to the plaintext message (P) */
   if ((ctx->mode == MBEDTLS_CCM_ENCRYPT)

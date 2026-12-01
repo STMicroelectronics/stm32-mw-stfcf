@@ -190,6 +190,7 @@ int mbedtls_ecdsa_sign(mbedtls_ecp_group *grp, mbedtls_mpi *r, mbedtls_mpi *s,
   uint8_t pos = 0;                      /* Internal counter for K derivation */
   int mpi_n = mbedtls_mpi_cmp_mpi(d, &grp->N);
   int mpi_0 = mbedtls_mpi_cmp_int(d, 1);
+  cmox_math_funcs_t math_funcs;
   /* Fail cleanly on curves such as Curve25519 that can't be used for ECDSA */
   if (!(mbedtls_ecdsa_can_do(grp->id) != 0) || (grp->N.MBEDTLS_PRIVATE(p) == NULL))
   {
@@ -215,15 +216,18 @@ int mbedtls_ecdsa_sign(mbedtls_ecp_group *grp, mbedtls_mpi *r, mbedtls_mpi *s,
 #if defined(MBEDTLS_ECP_DP_SECP256R1_ENABLED)
     case MBEDTLS_ECP_DP_SECP256R1:
       buff_size = ST_BUFFER_SIZE_256;
+      math_funcs = CMOX_ECC256_MATH_FUNCS;
       break;
 #endif /* MBEDTLS_ECP_DP_SECP256R1_ENABLED */
 #if defined(MBEDTLS_ECP_DP_SECP384R1_ENABLED)
     case MBEDTLS_ECP_DP_SECP384R1:
       buff_size = ST_BUFFER_SIZE_384;
+      math_funcs = CMOX_ECC_MATH_FUNCS;
       break;
 #endif /* MBEDTLS_ECP_DP_SECP384R1_ENABLED */
     default :
       buff_size = ST_BUFFER_SIZE_MAX;
+      math_funcs = CMOX_ECC_MATH_FUNCS;
       break;
   }
 
@@ -267,10 +271,8 @@ int mbedtls_ecdsa_sign(mbedtls_ecp_group *grp, mbedtls_mpi *r, mbedtls_mpi *s,
       p_k_binary[pos]--;
     } while ((p_k_binary[pos] == 0xFFU) && (pos > 1U));
   }
-
-  cmox_ecc_construct(&ecc_ctx, CMOX_MATH_FUNCS_FAST, p_working_buffer,
+  cmox_ecc_construct(&ecc_ctx, math_funcs, p_working_buffer,
                      buff_size);
-
   /* Use mbedtls_mpi_size for the size and not sizeof(d) for avoid zero
      padding in output buffer. */
   priv_key_size = (uint8_t)mbedtls_mpi_size(d);
@@ -347,6 +349,7 @@ int mbedtls_ecdsa_verify(mbedtls_ecp_group *grp, const unsigned char *buf,
   int mpi_r = mbedtls_mpi_cmp_mpi(r, &grp->N);
   int mpi_s = mbedtls_mpi_cmp_int(s, 1);
   int mpi_n = mbedtls_mpi_cmp_mpi(s, &grp->N);
+  cmox_math_funcs_t math_funcs;
   /* Fail cleanly on curves such as Curve25519 that can't be used for ECDSA */
   if (grp->G.MBEDTLS_PRIVATE(Y).MBEDTLS_PRIVATE(p) == NULL)
   {
@@ -376,15 +379,18 @@ int mbedtls_ecdsa_verify(mbedtls_ecp_group *grp, const unsigned char *buf,
 #if defined(MBEDTLS_ECP_DP_SECP256R1_ENABLED)
     case MBEDTLS_ECP_DP_SECP256R1:
       buff_size = ST_BUFFER_SIZE_256;
+      math_funcs = CMOX_ECC256_MATH_FUNCS;
       break;
 #endif /* MBEDTLS_ECP_DP_SECP256R1_ENABLED */
 #if defined(MBEDTLS_ECP_DP_SECP384R1_ENABLED)
     case MBEDTLS_ECP_DP_SECP384R1:
       buff_size = ST_BUFFER_SIZE_384;
+      math_funcs = CMOX_ECC_MATH_FUNCS;
       break;
 #endif /* MBEDTLS_ECP_DP_SECP384R1_ENABLED */
     default :
       buff_size = ST_BUFFER_SIZE_MAX;
+      math_funcs = CMOX_ECC_MATH_FUNCS;
       break;
   }
 
@@ -394,10 +400,8 @@ int mbedtls_ecdsa_verify(mbedtls_ecp_group *grp, const unsigned char *buf,
   {
     return MBEDTLS_ERR_MPI_ALLOC_FAILED;
   }
-
-  cmox_ecc_construct(&ecc_ctx, CMOX_MATH_FUNCS_FAST, p_working_buffer,
+  cmox_ecc_construct(&ecc_ctx, math_funcs, p_working_buffer,
                      buff_size);
-
   p_public_key = mbedtls_calloc((2U * order_size) + 1U, sizeof(uint8_t));
   if (p_public_key == NULL)
   {

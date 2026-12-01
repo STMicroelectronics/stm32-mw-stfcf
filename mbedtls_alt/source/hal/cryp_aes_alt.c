@@ -82,6 +82,9 @@ static int aes_set_key(mbedtls_aes_context *ctx,
 
   uint32_t i = 0;
 
+  /* Get the AES handle */
+  pCRYP = mx_stfcf_mbedtls_alt_hal_cryp_gethandle();
+
   if (keybits == HAL_CRYP_KEY_SIZE_192)
   {
     return MBEDTLS_ERR_PLATFORM_FEATURE_UNSUPPORTED;

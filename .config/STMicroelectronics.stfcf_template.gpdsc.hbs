@@ -101,6 +101,9 @@
   <name>{{@root.pdscAPI.getPackName}}</name>
   <url>{{@root.pdscAPI.getPackURL}}</url>
   <releases>
+    <release version="1.1.1" date="2026-11-12">
+      - Update for STFCF 3.0.1
+    </release>
     <release version="1.1.0" date="2026-07-24">
       - Optimize alternative file list generation
     </release>
@@ -591,7 +594,7 @@
 
     {{#if @root.stfcf_hal}}
     <!-- Mbed TLS ALT HAL -->
-    <component Cclass="Security" Cgroup="STFCF" Csub="MbedTLS Alt HAL" Cversion="1.0.1" condition="Mbed TLS Alt HAL condition">
+    <component Cclass="Security" Cgroup="STFCF" Csub="MbedTLS Alt HAL" Cversion="1.0.2" condition="Mbed TLS Alt HAL condition">
       <description>Mbed TLS alternative implementation thanks hardware acceleration (HAL API)</description>
       <files>
         <file category="header" name="{{@root.getFilesPrefix}}/mbedtls_alt/include/hal/hal_aes_alt.h" condition="alt aes hal condition"/>
@@ -623,7 +626,7 @@
 
     {{#if @root.stfcf_kwe}}
     <!-- KWE -->
-    <component Cclass="Security" Cgroup="STFCF" Csub="KWE" Cversion="1.0.0" condition="KWE condition">
+    <component Cclass="Security" Cgroup="STFCF" Csub="KWE" Cversion="1.0.1" condition="KWE condition">
       <description>Key Wrapping Engine</description>
       <files>
         <file category="header" name="{{@root.getFilesPrefix}}/kwe/core/kwe_core.h"/>
